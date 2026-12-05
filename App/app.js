@@ -97,6 +97,8 @@ import { deriveProfileCityAutocompleteState } from './utils/profile-city-autocom
 import { resolveProfileCityHydration } from './utils/profile-city-hydration.mjs';
 import { resolveProfileAreaForSubmit } from './utils/profile-zone-submit.mjs';
 import { resolveDisplayNameForSubmit } from './utils/profile-identity-submit.mjs';
+import { requiresContactDetails, resolveContactForSubmit } from './utils/contact-details.mjs';
+import { renderContactDetailsScreen } from './features/profile/contact-details-form.mjs';
 import {
   formatPricePreview,
   getPriceInputPlaceholder,
@@ -314,6 +316,12 @@ if (appRoot) {
     identityError: '',
     identityMessage: '',
     identitySaveBusy: false,
+    contactConsentValues: null,
+    contactError: '',
+    contactFieldErrors: {},
+    contactMessage: '',
+    contactSaveBusy: false,
+    contactValues: null,
     profilePromise: null,
     profileSaveBusy: false,
     profileSelectedArea: '',
@@ -999,6 +1007,27 @@ if (appRoot) {
     );
   }
 
+  function contactFormOptions() {
+    return {
+      busy: state.contactSaveBusy,
+      consentValues: state.contactConsentValues,
+      errorMessage: state.contactError,
+      fieldErrors: state.contactFieldErrors,
+      message: state.contactMessage,
+      profile: state.profile,
+      values: state.contactValues,
+    };
+  }
+
+  function resetContactFormState() {
+    state.contactConsentValues = null;
+    state.contactError = '';
+    state.contactFieldErrors = {};
+    state.contactMessage = '';
+    state.contactSaveBusy = false;
+    state.contactValues = null;
+  }
+
   function loadLegalStatus() {
     const sessionToken = state.session?.sessionToken;
 
@@ -1162,6 +1191,12 @@ if (appRoot) {
         legal: state.legalStatus,
         statusErrorMessage: state.legalStatusError,
       });
+    }
+
+    // Required contact details come right after the terms, before any account
+    // screen. Public browsing is never gated.
+    if (accountRouteTypes.has(route.type) && state.session && requiresContactDetails(state.profile)) {
+      return renderContactDetailsScreen(contactFormOptions());
     }
 
     // An unreadable status is surfaced where it matters, without blocking the
@@ -1349,6 +1384,7 @@ if (appRoot) {
           identityError: state.identityError,
           identityMessage: state.identityMessage,
           identitySaveBusy: state.identitySaveBusy,
+          contactForm: contactFormOptions(),
           profileMissingCityLabel: profileCityState.missingCityLabel,
           profileMessage: state.profileMessage,
           profileSaveBusy: state.profileSaveBusy,
@@ -1432,6 +1468,61 @@ if (appRoot) {
     form.querySelector('[data-profile-zone-message]')?.remove();
 
     return true;
+  }
+
+  // Any background render (city suggestions, profile refresh) rebuilds the
+  // contact form: keep what is being typed, the ticks and the caret.
+  let skipContactFormRestore = false;
+
+  function captureContactFormRenderState(root, activeElement) {
+    const form = root?.querySelector('form[data-form="profile-contact"]');
+
+    if (!form) {
+      return null;
+    }
+
+    const controls = [...form.elements].filter((control) => control.name && control.type !== 'hidden');
+    const focused = activeElement && activeElement.form === form ? activeElement : null;
+
+    return {
+      focusedName: focused?.name ?? '',
+      selection:
+        focused instanceof HTMLInputElement && typeof focused.selectionStart === 'number'
+          ? [focused.selectionStart, focused.selectionEnd]
+          : null,
+      values: controls.map((control) => [
+        control.name,
+        control.type === 'checkbox' ? control.checked : String(control.value ?? ''),
+      ]),
+    };
+  }
+
+  function restoreContactFormRenderState(root, capturedState) {
+    const form = root?.querySelector('form[data-form="profile-contact"]');
+
+    if (!form || !capturedState) {
+      return;
+    }
+
+    for (const [name, value] of capturedState.values) {
+      const control = form.elements.namedItem(name);
+
+      if (control instanceof HTMLInputElement && control.type === 'checkbox') {
+        // A tick is only restored on a box that can still be ticked.
+        if (!control.disabled) control.checked = value === true;
+      } else if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) {
+        control.value = value;
+      }
+    }
+
+    const focusTarget = capturedState.focusedName ? form.elements.namedItem(capturedState.focusedName) : null;
+
+    if (focusTarget instanceof HTMLElement) {
+      focusTarget.focus();
+      if (capturedState.selection && focusTarget instanceof HTMLInputElement) {
+        try { focusTarget.setSelectionRange(...capturedState.selection); } catch { /* e-mail inputs have no caret API */ }
+      }
+    }
   }
 
   const legalFormFieldNames = new Set(['acceptedTerms', 'otpCode']);
@@ -1527,6 +1618,10 @@ if (appRoot) {
     const threadComposerRenderState = captureThreadComposerRenderState(document.activeElement);
     const profileCityRenderState = captureProfileCityRenderState(document.activeElement);
     const legalFormRenderState = captureLegalFormRenderState(appRoot, document.activeElement);
+    const contactFormRenderState = skipContactFormRestore
+      ? null
+      : captureContactFormRenderState(appRoot, document.activeElement);
+    skipContactFormRestore = false;
 
     window.ZWIBBA_ACTIVE_COUNTRY_CODE = state.session && !['buy', 'sell', 'listing', 'seller'].includes(route.type)
       ? resolvePhoneCountry(state.session.phoneNumber) : resolveBrowseCountry();
@@ -1590,6 +1685,7 @@ if (appRoot) {
       restoreProfileCityRenderState(appRoot, profileCityRenderState);
     }
     restoreLegalFormRenderState(appRoot, legalFormRenderState);
+    restoreContactFormRenderState(appRoot, contactFormRenderState);
     restoreScrollRenderState(appRoot, scrollRenderState, window);
     if (state.shareMenu) syncShareFocus(previousShareAction);
     appRoot.dataset.appReady = 'true';
@@ -1927,6 +2023,7 @@ if (appRoot) {
     state.walletPromise = null;
     state.walletStatus = 'idle';
     state.profile = null;
+    resetContactFormState();
     state.profileCityBusy = false;
     state.profileCityInput = '';
     state.profileCityOptions = [];
@@ -2023,6 +2120,7 @@ if (appRoot) {
       state.otpError = '';
       state.inboxStatus = 'idle';
       state.profile = null;
+      resetContactFormState();
       state.profileCityBusy = false;
       state.profileCityInput = '';
       state.profileCityOptions = [];
@@ -2183,6 +2281,64 @@ if (appRoot) {
         error instanceof Error ? error.message : "Impossible d'enregistrer le nom.";
       renderApp();
     }
+  }
+
+  async function handleContactSubmit(form) {
+    if (!state.session || state.contactSaveBusy) {
+      return;
+    }
+
+    const sessionToken = state.session.sessionToken;
+    const resolved = resolveContactForSubmit({
+      countryCode: state.profile?.countryCode,
+      formData: new FormData(form),
+    });
+
+    // Keep what was typed so a refused save never empties the form.
+    state.contactValues = resolved.contact;
+    state.contactConsentValues = resolved.consents ?? null;
+    state.contactMessage = '';
+
+    if (!resolved.ok) {
+      state.contactFieldErrors = resolved.fieldErrors;
+      state.contactError = 'Vérifiez les champs signalés.';
+      renderApp();
+      return;
+    }
+
+    state.contactSaveBusy = true;
+    state.contactError = '';
+    state.contactFieldErrors = {};
+    renderApp();
+
+    try {
+      const profile = await profileService.saveContact({
+        consents: resolved.consents,
+        contact: resolved.contact,
+        session: state.session,
+      });
+
+      if (state.session?.sessionToken !== sessionToken) {
+        return;
+      }
+
+      state.profile = profile;
+      resetContactFormState();
+      state.contactMessage = 'Vos coordonnées sont à jour.';
+      // Show what the server stored, not what was typed.
+      skipContactFormRestore = true;
+    } catch (error) {
+      if (state.session?.sessionToken !== sessionToken) {
+        return;
+      }
+
+      state.contactSaveBusy = false;
+      state.contactFieldErrors = error?.fieldErrors ?? {};
+      state.contactError =
+        error instanceof Error ? error.message : 'Impossible de sauvegarder vos coordonnées.';
+    }
+
+    renderApp();
   }
 
   async function handleProfileSubmit(form) {
@@ -3141,6 +3297,11 @@ if (appRoot) {
 
     if (form.dataset.form === 'profile-identity') {
       await handleIdentitySubmit(form);
+      return;
+    }
+
+    if (form.dataset.form === 'profile-contact') {
+      await handleContactSubmit(form);
       return;
     }
 
