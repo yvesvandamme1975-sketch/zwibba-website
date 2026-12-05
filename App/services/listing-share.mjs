@@ -2,7 +2,7 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
 function socialInstructions(state) {
-  const app = state.destination === 'instagram' ? 'Instagram' : 'TikTok';
+  const app = 'TikTok';
   const lead = state.imageStatus === 'preparing'
     ? 'Le visuel est en préparation. Patientez avant de le partager.'
     : state.imageStatus !== 'ready'
@@ -159,32 +159,6 @@ export function createListingShareController({
         downloadFile(preparedFile);
         current.message = 'Téléchargement demandé. Retrouvez l’image dans vos fichiers.';
         result = 'download-requested';
-      } else if (action === 'instagram') {
-        current.destination = 'instagram';
-        if (typeof navigatorObject.share === 'function') {
-          const pending = navigatorObject.share({ url: current.url });
-          changed();
-          await pending;
-          current.message = 'Demande transmise au menu de partage.';
-          result = 'handed-off';
-        } else {
-          // Start both activation-gated operations during the click, before awaiting.
-          let copying;
-          try {
-            copying = navigatorObject.clipboard?.writeText
-              ? Promise.resolve(navigatorObject.clipboard.writeText(current.url)).then(() => true, () => false)
-              : Promise.resolve(false);
-          } catch { copying = Promise.resolve(false); }
-          const opened = openWindow('https://www.instagram.com/direct/inbox/');
-          changed();
-          const copied = await copying;
-          current.message = copied
-            ? 'Lien copié, colle-le dans ta conversation Instagram'
-            : 'Copiez le lien ci-dessous et collez-le dans votre conversation Instagram.';
-          if (!copied) current.manualText = current.url;
-          if (!opened) current.message += ' L’ouverture d’Instagram a été bloquée. Ouvrez Instagram pour continuer.';
-          result = !copied ? 'manual' : opened ? 'opened' : 'copied';
-        }
       } else if (action === 'tiktok') {
         current.destination = action;
         current.message = socialInstructions(current);
@@ -197,7 +171,7 @@ export function createListingShareController({
         current.message = '';
         result = 'cancelled';
       } else {
-        current.message = ['native-link', 'native-image', 'instagram'].includes(action)
+        current.message = ['native-link', 'native-image'].includes(action)
           ? 'Le partage n’a pas pu démarrer. Réessayez, copiez le lien ou enregistrez l’image.'
           : error.message || 'Action impossible. Réessayez ou copiez le lien.';
         result = 'error';

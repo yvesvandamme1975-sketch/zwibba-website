@@ -703,9 +703,7 @@
 .app-detail__attributes dt { color: var(--text-muted); }
 .app-flow--detail .app-flow__button { gap: 8px; box-shadow: none; border-radius: var(--radius-sm); }
 .app-detail__share { flex-shrink: 0; padding-inline: 12px; font-size: 0.85rem; }
-.app-detail__toolbar .app-detail__story { min-height: 44px; padding: 10px 12px; font-size: 0.85rem; }
 .app-share-menu__instructions { display: grid; gap: 8px; padding-left: 22px; color: var(--text-muted); font-size: 0.85rem; line-height: 1.5; }
-.app-flow--detail .app-detail__story { color: var(--text-muted); font-weight: 600; background: transparent; border: 1px solid var(--line); }
 .app-flow--detail .app-flow__header { gap: 0; }
 .app-detail__information > p.app-auth__card { padding: 16px 0; background: transparent; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
 .app-flow--detail .app-topbar { min-height: 60px; }
@@ -1718,9 +1716,6 @@
 
 .app-share-menu__icon--whatsapp { background: #25d366; }
 .app-share-menu__icon--facebook { background: #1877f2; }
-.app-share-menu__icon--instagram {
-  background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
-}
 .app-share-menu__icon--tiktok { background: #010101; }
 .app-share-menu__icon--link { background: rgba(255, 255, 255, 0.14); }
 
