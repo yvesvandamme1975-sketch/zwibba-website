@@ -1,14 +1,23 @@
-import { CONSENT_PURPOSES, type ConsentPurpose } from './contact-consent';
+import { CONSENT_PURPOSES, compareConsentRecency, type ConsentPurpose } from './contact-consent';
 
 // The only supported way to take contacts out of the database for marketing
 // or for a partner. A contact is exported only when the latest decision for
 // the requested purpose is a grant. Use this instead of ad-hoc SQL.
 
-export const EXPORT_COLUMNS = [
-  'lastName', 'postName', 'firstName', 'phoneNumber', 'whatsappNumber', 'email',
-  'city', 'commune', 'postalCode', 'countryCode', 'preferredLanguage',
-  'accountType', 'businessName', 'consentAt', 'consentPolicyVersion',
-] as const;
+const CONSENT_COLUMNS = ['consentAt', 'consentPolicyVersion'] as const;
+
+// A partner receives exactly what the partner-sharing wording lists: name,
+// phone, e-mail and city. Zwibba's own campaigns may use the full contact.
+export const EXPORT_COLUMNS: Record<ConsentPurpose, readonly string[]> = {
+  marketing: [
+    'lastName', 'postName', 'firstName', 'phoneNumber', 'whatsappNumber', 'email',
+    'city', 'commune', 'postalCode', 'countryCode', 'preferredLanguage',
+    'accountType', 'businessName', ...CONSENT_COLUMNS,
+  ],
+  partner_sharing: [
+    'lastName', 'postName', 'firstName', 'phoneNumber', 'email', 'city', 'countryCode', ...CONSENT_COLUMNS,
+  ],
+};
 
 type ExportConsentRow = {
   createdAt: Date;
@@ -55,7 +64,7 @@ export function currentGrants(rows: ExportConsentRow[], purpose: ConsentPurpose)
   for (const row of rows) {
     if (row.purpose !== purpose) continue;
     const known = latest.get(row.userId);
-    if (!known || row.createdAt.getTime() > known.createdAt.getTime()) latest.set(row.userId, row);
+    if (!known || compareConsentRecency(row, known) < 0) latest.set(row.userId, row);
   }
 
   return new Map([...latest].filter(([, row]) => row.granted === true));
@@ -80,7 +89,8 @@ export function buildConsentedContactsCsv({
   users: ExportUser[];
 }) {
   const grants = currentGrants(consents, purpose);
-  const lines = [EXPORT_COLUMNS.join(',')];
+  const columns = EXPORT_COLUMNS[purpose];
+  const lines = [columns.join(',')];
   let count = 0;
 
   for (const user of [...users].sort((a, b) => a.id.localeCompare(b.id))) {
@@ -88,11 +98,13 @@ export function buildConsentedContactsCsv({
     if (!grant) continue;
     if (countryCode && user.countryCode !== countryCode) continue;
     count += 1;
-    lines.push([
-      user.lastName, user.postName, user.firstName, user.phoneNumber, user.whatsappNumber, user.email,
-      user.area, user.commune, user.postalCode, user.countryCode, user.preferredLanguage,
-      user.accountType, user.businessName, grant.createdAt.toISOString(), grant.policyVersion,
-    ].map(csvCell).join(','));
+    const record: Record<string, unknown> = {
+      ...user,
+      city: user.area,
+      consentAt: grant.createdAt.toISOString(),
+      consentPolicyVersion: grant.policyVersion,
+    };
+    lines.push(columns.map((column) => csvCell(record[column])).join(','));
   }
 
   return { count, csv: `${lines.join('\n')}\n` };

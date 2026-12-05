@@ -2333,6 +2333,8 @@ if (appRoot) {
       }
 
       state.contactSaveBusy = false;
+      // The notice changed: fetch its new reference so the next attempt can succeed.
+      if (error?.status === 409) void loadProfile();
       state.contactFieldErrors = error?.fieldErrors ?? {};
       state.contactError =
         error instanceof Error ? error.message : 'Impossible de sauvegarder vos coordonnées.';

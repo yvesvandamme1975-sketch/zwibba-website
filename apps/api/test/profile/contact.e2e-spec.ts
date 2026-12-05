@@ -175,6 +175,19 @@ test('consent is recorded as append-only evidence and can be withdrawn', async (
   assert.equal(prisma.consents[1].granted, false);
 });
 
+test('a consent can be withdrawn alone, even when the contact details are incomplete', async (t) => {
+  const { app, http, prisma } = await createApp();
+  t.after(() => app.close());
+  prisma.consents.push({ id: 'old', userId: 'user-be', purpose: 'partner_sharing', granted: true, policyVersion: '2026-12-05', createdAt: new Date('2026-12-06T09:00:00Z') });
+  const withdrawn = await http().post('/profile/contact').set('authorization', 'Bearer token-be')
+    .send({ consents: { partnerSharing: false } }).expect(201);
+  assert.equal(withdrawn.body.consents.partnerSharing.granted, false);
+  assert.equal(withdrawn.body.contactComplete, false);
+  assert.equal(prisma.users[1].firstName, undefined, 'no contact field is written');
+  assert.equal(prisma.consents.length, 2);
+  await http().post('/profile/contact').set('authorization', 'Bearer token-be').send({}).expect(400);
+});
+
 test('contact and consent commit together or not at all', async (t) => {
   const { app, http, prisma } = await createApp();
   t.after(() => app.close());

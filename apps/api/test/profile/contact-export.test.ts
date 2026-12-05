@@ -42,5 +42,25 @@ test('cells are escaped against CSV breakage and spreadsheet formulas', () => {
   const { csv } = buildConsentedContactsCsv({ consents, purpose: 'partner_sharing', users });
   assert.match(csv, /"'=HYPERLINK\(""http:\/\/evil""\)"/);
   assert.match(csv, /"Line\nbreak, ""quoted"""/);
-  assert.equal(csv.split('\n')[0].split(',').length, 15);
+  assert.equal(csv.split('\n')[0], 'lastName,postName,firstName,phoneNumber,email,city,countryCode,consentAt,consentPolicyVersion');
+});
+
+test('a partner only receives what the consent wording lists; marketing keeps the full contact', () => {
+  const rich = [{ ...users[0], whatsappNumber: '+243810000002', commune: 'Kampemba', businessName: 'Maison Kabange', accountType: 'business', preferredLanguage: 'sw', postalCode: null }];
+  const partner = buildConsentedContactsCsv({ consents, purpose: 'partner_sharing', users: rich }).csv;
+  for (const hidden of ['+243810000002', 'Kampemba', 'Maison Kabange', 'business', 'whatsappNumber', 'commune', 'accountType']) {
+    assert.equal(partner.includes(hidden), false, hidden);
+  }
+  const own = buildConsentedContactsCsv({ consents: [{ userId: 'a', purpose: 'marketing', granted: true, policyVersion: 'v', createdAt: at(9) }], purpose: 'marketing', users: rich }).csv;
+  assert.match(own, /\+243810000002/);
+  assert.match(own, /Kampemba/);
+});
+
+test('on an exact timestamp tie the withdrawal wins, whatever the row order', () => {
+  const tie = [
+    { userId: 'a', purpose: 'partner_sharing', granted: true, policyVersion: 'v', createdAt: at(6) },
+    { userId: 'a', purpose: 'partner_sharing', granted: false, policyVersion: 'v', createdAt: at(6) },
+  ];
+  assert.equal(buildConsentedContactsCsv({ consents: tie, purpose: 'partner_sharing', users }).count, 0);
+  assert.equal(buildConsentedContactsCsv({ consents: [...tie].reverse(), purpose: 'partner_sharing', users }).count, 0);
 });

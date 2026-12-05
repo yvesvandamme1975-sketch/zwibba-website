@@ -58,7 +58,16 @@ export function privacyDocumentFor(
   ) ?? null;
 }
 
-// Rows arrive newest first; the first row seen for a purpose is its current state.
+// Newest decision first. On an exact timestamp tie the withdrawal wins: an
+// ambiguous history must never read as a grant.
+export function compareConsentRecency(
+  a: { createdAt: Date; granted: boolean },
+  b: { createdAt: Date; granted: boolean },
+) {
+  return b.createdAt.getTime() - a.createdAt.getTime() || Number(a.granted) - Number(b.granted);
+}
+
+// The first row seen for a purpose, newest first, is its current state.
 export function resolveConsentState(rows: ConsentRow[]): ConsentState {
   const state: ConsentState = {
     marketing: { decidedAt: null, granted: false, policyVersion: null },
@@ -66,7 +75,7 @@ export function resolveConsentState(rows: ConsentRow[]): ConsentState {
   };
   const seen = new Set<string>();
 
-  for (const row of [...rows].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())) {
+  for (const row of [...rows].sort(compareConsentRecency)) {
     if (seen.has(row.purpose)) continue;
     seen.add(row.purpose);
     const key = INPUT_KEY_BY_PURPOSE[row.purpose as ConsentPurpose];
@@ -101,8 +110,10 @@ export function planConsentChanges({
     purpose: ConsentPurpose;
     wording: string;
   }> = [];
-  const locale = typeof input.locale === 'string' ? input.locale : undefined;
-  const document = privacyDocumentFor(policy, market, locale);
+  // A client locale is only honoured when a published notice exists for it in
+  // the user's own market; anything else falls back to the market default.
+  const requestedLocale = typeof input.locale === 'string' ? input.locale : undefined;
+  const document = privacyDocumentFor(policy, market, requestedLocale) ?? privacyDocumentFor(policy, market);
 
   for (const purpose of CONSENT_PURPOSES) {
     const key = INPUT_KEY_BY_PURPOSE[purpose];
@@ -124,7 +135,7 @@ export function planConsentChanges({
         });
       }
       changes.push({
-        documentHash: '', granted: false, locale: locale ?? '', market,
+        documentHash: '', granted: false, locale: '', market,
         policyVersion: policy.version, purpose, wording: 'Retrait du consentement.',
       });
       continue;

@@ -205,14 +205,29 @@ export class ProfileService {
     session: SessionRecord;
   }) {
     const market = resolvePhoneCountry(session.phoneNumber) ?? 'CD';
-    const values = validateContactDetails(contact, market);
+    // A consent decision alone is a valid request: withdrawing must never
+    // depend on the contact details being complete or valid.
+    const values = contact === undefined || contact === null
+      ? null
+      : validateContactDetails(contact, market);
+
+    if (!values && (consents === undefined || consents === null)) {
+      throw new BadRequestException({ code: 'CONTACT_INVALID', message: 'Coordonnées invalides.' });
+    }
 
     const user = await this.prismaService.$transaction(async (tx) => {
-      const current = await tx.user.findUnique({ where: { phoneNumber: session.phoneNumber } });
+      const existing = await tx.user.findUnique({ where: { phoneNumber: session.phoneNumber } });
 
-      if (!current) {
+      if (!existing) {
         throw new NotFoundException('Profil introuvable.');
       }
+
+      // Writing the user row first takes its lock: two concurrent requests are
+      // serialised, so the second one reads the consent the first one committed.
+      const current = await tx.user.update({
+        data: values ? { ...values, contactUpdatedAt: new Date() } : { updatedAt: new Date() },
+        where: { phoneNumber: session.phoneNumber },
+      });
 
       const rows = (await tx.contactConsent.findMany({
         orderBy: { createdAt: 'desc' },
@@ -224,16 +239,11 @@ export class ProfileService {
         market,
         policy: this.legalPolicy,
       });
-      const updated = await tx.user.update({
-        data: { ...values, contactUpdatedAt: new Date() },
-        where: { phoneNumber: session.phoneNumber },
-      });
-
       for (const change of changes) {
         await tx.contactConsent.create({ data: { ...change, source: 'profile', userId: current.id } });
       }
 
-      return updated;
+      return current;
     });
 
     return this.toProfileResponse(user);

@@ -41,7 +41,9 @@ const MAX_EMAIL_LENGTH = 254;
 const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u;
 // Place and shop names may also carry digits and a few separators.
 const LABEL_PATTERN = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} .,'’&/()-]*$/u;
-const EMAIL_PATTERN = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+// The local part starts with a letter or digit (never "=", "+", "-": those would
+// be read as a formula by a spreadsheet) and has no leading, trailing or double dot.
+const EMAIL_PATTERN = /^[a-z0-9][a-z0-9!#$%&'*+/=?^_`{|}~-]*(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/;
 const BELGIAN_POSTAL_CODE_PATTERN = /^[1-9]\d{3}$/;
 const E164_PATTERN = /^\+[1-9]\d{7,14}$/;
 

@@ -50,7 +50,7 @@ test('hostile or malformed input is refused, never cleaned silently', () => {
   for (const firstName of ['<script>alert(1)</script>', 'Anna\u0000', 'Anna‮evil', '=cmd|calc', 'a'.repeat(61), '123']) {
     assert.ok(fieldErrors(() => validateContactDetails({ ...base, firstName }, 'CD'))!.firstName, JSON.stringify(firstName));
   }
-  for (const email of ['anna', 'anna@', 'anna@example', 'a b@example.be', 'anna@example.be\nbcc:x@y.z', `${'a'.repeat(250)}@example.be`]) {
+  for (const email of ['anna', 'anna@', 'anna@example', 'a b@example.be', '..@1.2', '-2+3@x.be', '=1+1@x.be', '+a@x.be', '.a@x.be', 'a..b@x.be', 'a.@x.be', 'a@x.1', 'anna@example.be\nbcc:x@y.z', `${'a'.repeat(250)}@example.be`]) {
     assert.ok(fieldErrors(() => validateContactDetails({ ...base, email }, 'CD'))!.email, JSON.stringify(email));
   }
   assert.ok(fieldErrors(() => validateContactDetails({ ...base, firstName: { $ne: null } }, 'CD'))!.firstName);
@@ -108,6 +108,21 @@ test('each purpose is independent and the newest decision wins, withdrawal inclu
   const changes = planConsentChanges({ current: state, input: { marketing: false }, market: 'CD', policy });
   assert.equal(changes.length, 1);
   assert.equal(changes[0].granted, false);
+});
+
+test('a tie resolves to the withdrawal and a foreign locale never selects another market notice', () => {
+  const policy = policyFixture();
+  const same = new Date('2026-12-06T10:00:00Z');
+  for (const rows of [[true, false], [false, true]]) {
+    const state = resolveConsentState(rows.map(granted => ({ purpose: 'marketing', granted, policyVersion: 'v', createdAt: same })));
+    assert.equal(state.marketing.granted, false);
+  }
+  const cd = policy.documents.find(doc => doc.kind === 'privacy' && doc.locale === 'fr-CD')!;
+  const be = policy.documents.find(doc => doc.kind === 'privacy' && doc.locale === 'fr-BE')!;
+  const none = resolveConsentState([]);
+  assert.throws(() => planConsentChanges({ current: none, input: { marketing: true, locale: 'fr-BE', documentVersion: be.version, documentHash: be.hash }, market: 'CD', policy }), /a changé/);
+  const change = planConsentChanges({ current: none, input: { marketing: true, locale: 'x'.repeat(5000), documentVersion: cd.version, documentHash: cd.hash }, market: 'CD', policy })[0];
+  assert.equal(change.locale, 'fr-CD');
 });
 
 test('without a published notice a grant is refused but a withdrawal still works', () => {
