@@ -3,6 +3,7 @@ import { Body, Controller, Get, Inject, Post, UseGuards } from '@nestjs/common';
 import type { SessionRecord } from '../auth/auth.service';
 import { CurrentSession } from '../auth/current-session.decorator';
 import { SessionAuthGuard } from '../auth/session-auth.guard';
+import type { ConsentInput } from './contact-consent';
 import { ProfileService } from './profile.service';
 
 @Controller('profile')
@@ -25,6 +26,22 @@ export class ProfileController {
   ) {
     return this.profileService.updateProfile({
       area: body.area ?? '',
+      session,
+    });
+  }
+
+  @Post('contact')
+  @UseGuards(SessionAuthGuard)
+  updateContact(
+    @CurrentSession() session: SessionRecord,
+    @Body() body: {
+      consents?: ConsentInput;
+      contact?: unknown;
+    },
+  ) {
+    return this.profileService.updateContact({
+      consents: body?.consents,
+      contact: body?.contact,
       session,
     });
   }

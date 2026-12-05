@@ -5,12 +5,46 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
+import type { LegalPolicy } from '../../assets/legal/catalog.mjs';
 import type { SessionRecord } from '../auth/auth.service';
+import { LEGAL_POLICY } from '../auth/legal-policy';
 import { resolvePhoneCountry } from '../auth/phone-country';
+import {
+  CONTACT_FIELD_NAMES,
+  type ContactFieldName,
+  missingContactFields,
+  validateContactDetails,
+} from '../common/contact-details';
 import { normalizeDisplayName } from '../common/display-name';
+import { loadEnv } from '../config/env';
 import { PrismaService } from '../database/prisma.service';
 import { normalizeLocationLabel } from '../locations/location-normalization';
 import { listingLifecycleStatuses, resolveLifecycleStatus } from '../listings/listing-lifecycle';
+import {
+  CONSENT_WORDING,
+  type ConsentInput,
+  type ConsentRow,
+  planConsentChanges,
+  privacyDocumentFor,
+  resolveConsentState,
+} from './contact-consent';
+
+// Everything a public seller page may read from a user. Private contact
+// details are deliberately absent: adding a column never exposes it here.
+const PUBLIC_SELLER_SELECT = {
+  createdAt: true,
+  displayName: true,
+  id: true,
+  phoneNumber: true,
+} as const;
+
+type ProfileUser = {
+  area: string | null;
+  createdAt: Date;
+  displayName: string | null;
+  id: string;
+  phoneNumber: string;
+} & Partial<Record<ContactFieldName, string | null>>;
 
 type PublicSellerListing = {
   area: string;
@@ -99,7 +133,12 @@ function isPublicListing(listing: PublicSellerListing) {
 
 @Injectable()
 export class ProfileService {
-  constructor(@Inject(PrismaService) private readonly prismaService: PrismaService) {}
+  private readonly env = loadEnv();
+
+  constructor(
+    @Inject(PrismaService) private readonly prismaService: PrismaService,
+    @Inject(LEGAL_POLICY) private readonly legalPolicy: LegalPolicy,
+  ) {}
 
   async getProfile(session: SessionRecord) {
     const user = await this.prismaService.user.findUnique({
@@ -151,12 +190,53 @@ export class ProfileService {
       },
     });
 
-    return {
-      area: user.area ?? '',
-      displayName: user.displayName ?? null,
-      memberSince: user.createdAt,
-      phoneNumber: user.phoneNumber,
-    };
+    return this.toProfileResponse(user);
+  }
+
+  // Saves the private contact details and, in the same transaction, appends
+  // one evidence row per consent decision that actually changed.
+  async updateContact({
+    consents,
+    contact,
+    session,
+  }: {
+    consents?: ConsentInput;
+    contact: unknown;
+    session: SessionRecord;
+  }) {
+    const market = resolvePhoneCountry(session.phoneNumber) ?? 'CD';
+    const values = validateContactDetails(contact, market);
+
+    const user = await this.prismaService.$transaction(async (tx) => {
+      const current = await tx.user.findUnique({ where: { phoneNumber: session.phoneNumber } });
+
+      if (!current) {
+        throw new NotFoundException('Profil introuvable.');
+      }
+
+      const rows = (await tx.contactConsent.findMany({
+        orderBy: { createdAt: 'desc' },
+        where: { userId: current.id },
+      })) as ConsentRow[];
+      const changes = planConsentChanges({
+        current: resolveConsentState(rows),
+        input: consents,
+        market,
+        policy: this.legalPolicy,
+      });
+      const updated = await tx.user.update({
+        data: { ...values, contactUpdatedAt: new Date() },
+        where: { phoneNumber: session.phoneNumber },
+      });
+
+      for (const change of changes) {
+        await tx.contactConsent.create({ data: { ...change, source: 'profile', userId: current.id } });
+      }
+
+      return updated;
+    });
+
+    return this.toProfileResponse(user);
   }
 
   async updateIdentity({
@@ -182,6 +262,7 @@ export class ProfileService {
 
   async getPublicSeller(sellerId: string) {
     const user = await this.prismaService.user.findUnique({
+      select: PUBLIC_SELLER_SELECT,
       where: {
         id: sellerId,
       },
@@ -242,7 +323,7 @@ export class ProfileService {
     const rating = await this.getSellerRatingAggregate(user.phoneNumber);
     const reviews = (((await this.prismaService.review?.findMany?.({
       include: {
-        buyer: true,
+        buyer: { select: { displayName: true } },
       },
       orderBy: {
         createdAt: 'desc',
@@ -295,18 +376,40 @@ export class ProfileService {
     };
   }
 
-  private toProfileResponse(user: {
-    area: string | null;
-    createdAt: Date;
-    displayName: string | null;
-    id: string;
-    phoneNumber: string;
-  }) {
+  private async toProfileResponse(user: ProfileUser) {
+    const market = resolvePhoneCountry(user.phoneNumber) ?? 'CD';
+    const contact = Object.fromEntries(
+      CONTACT_FIELD_NAMES.map((name) => [name, user[name] ?? null]),
+    ) as Record<ContactFieldName, string | null>;
+    const missing = missingContactFields(contact, market);
+    const rows = ((await this.prismaService.contactConsent?.findMany?.({
+      orderBy: { createdAt: 'desc' },
+      where: { userId: user.id },
+    })) ?? []) as ConsentRow[];
+    const document = privacyDocumentFor(this.legalPolicy, market);
+
     return {
       area: user.area ?? '',
+      consentDocument: document
+        ? {
+            hash: document.hash,
+            locale: document.locale,
+            url: new URL(document.path, this.env.appBaseUrl).href,
+            version: document.version,
+          }
+        : null,
+      consentWording: {
+        marketing: CONSENT_WORDING.marketing.fr,
+        partnerSharing: CONSENT_WORDING.partner_sharing.fr,
+      },
+      consents: resolveConsentState(rows),
+      contact,
+      contactComplete: missing.length === 0,
+      countryCode: market,
       displayName: user.displayName ?? null,
       id: user.id,
       memberSince: user.createdAt,
+      missingContactFields: missing,
       phoneNumber: user.phoneNumber,
     };
   }

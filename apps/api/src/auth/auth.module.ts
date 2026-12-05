@@ -10,7 +10,7 @@ import { WhatsappOtpSender } from './whatsapp-otp.sender';
 
 @Module({
   controllers: [AuthController],
-  exports: [AuthService, SessionAuthGuard],
+  exports: [AuthService, SessionAuthGuard, LEGAL_POLICY],
   providers: [{ provide: LEGAL_POLICY, useFactory: () => loadLegalCatalog() }, AuthService, SessionAuthGuard, OtpService, WhatsappOtpSender],
 })
 export class AuthModule {}

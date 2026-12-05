@@ -16,6 +16,19 @@ model User {
   phoneNumber        String              @unique
   area               String              @default("")
   displayName        String?
+  // Private contact details: never returned by public endpoints.
+  firstName          String?
+  lastName           String?
+  postName           String?
+  email              String?
+  postalCode         String?
+  commune            String?
+  whatsappNumber     String?
+  preferredLanguage  String?
+  accountType        String?
+  businessName       String?
+  contactUpdatedAt   DateTime?
+  contactConsents    ContactConsent[]
   createdAt          DateTime            @default(now())
   reviews            Review[]            @relation("BuyerReviews")
   reports            ReviewReport[]      @relation("UserReviewReports")
@@ -352,4 +365,24 @@ model TermsAcceptance {
 
   @@unique([userId, version, documentHash, locale, market])
   @@index([userId, market, version])
+}
+
+// Append-only evidence: one row per grant or withdrawal. The latest row per
+// (userId, purpose) is the current state. Rows are never updated or deleted.
+model ContactConsent {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  purpose       String
+  granted       Boolean
+  policyVersion String
+  documentHash  String
+  locale        String
+  market        String
+  wording       String
+  source        String
+  createdAt     DateTime @default(now())
+
+  @@index([userId, purpose, createdAt])
+  @@index([purpose, granted])
 }
