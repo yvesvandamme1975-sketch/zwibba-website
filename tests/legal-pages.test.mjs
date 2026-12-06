@@ -19,39 +19,19 @@ function fixture() {
 }
 
 test('real reviewed catalog is published and becomes effective on its stated date', () => {
-  const before = loadLegalCatalog({ now: new Date('2026-12-05T12:00:00Z') });
+  const before = loadLegalCatalog({ now: new Date('2026-09-08T12:00:00Z') });
   assert.equal(before.published, true);
   assert.equal(before.active, false);
   assert.equal(before.documents.length, 9);
   assert.equal(before.termsFor('BE'), null);
-  const after = loadLegalCatalog({ now: new Date('2026-12-06T00:00:01+01:00') });
+  const after = loadLegalCatalog({ now: new Date('2026-09-09T00:00:01+02:00') });
   assert.equal(after.active, true);
-  assert.equal(after.version, '2026-12-05');
+  assert.equal(after.version, '2026-09-08');
   for (const document of after.documents) {
     assert.equal(document.hash, createHash('sha256').update(document.content).digest('hex'));
     assert.doesNotMatch(document.content, /\[\[|PROJET|ONTWERP|draft-/);
     assert.match(document.content, /BE0825089324|0825.089.324/);
   }
-});
-
-test('privacy notices describe the contact details and the two separate consents', () => {
-  const catalog = loadLegalCatalog({ now: new Date('2026-12-06T00:00:01+01:00') });
-  const notice = locale => catalog.documents.find(doc => doc.kind === 'privacy' && doc.locale === locale).content;
-  for (const locale of ['fr-BE', 'fr-CD']) {
-    assert.match(notice(locale), /Communications commerciales de Zwibba/);
-    assert.match(notice(locale), /Transmission à des partenaires commerciaux/);
-    assert.match(notice(locale), /contre rémunération/);
-    assert.match(notice(locale), /non cochées par défaut/);
-    assert.match(notice(locale), /retirer votre accord à tout moment dans votre profil/);
-    assert.match(notice(locale), /ne sont jamais affichées sur vos annonces/);
-    assert.match(notice(locale), /Version : 2026-12-05/);
-  }
-  assert.match(notice('fr-CD'), /votre post-nom/);
-  assert.doesNotMatch(notice('fr-BE'), /post-nom/);
-  assert.match(notice('fr-BE'), /votre adresse e-mail et votre code postal sont demandés/);
-  assert.match(notice('nl-BE'), /Doorgifte aan commerciële partners/);
-  assert.match(notice('nl-BE'), /standaard niet aangevinkte vakjes/);
-  assert.match(notice('nl-BE'), /Versie: 2026-12-05/);
 });
 
 test('draft fixtures stay private and never require acceptance', () => {

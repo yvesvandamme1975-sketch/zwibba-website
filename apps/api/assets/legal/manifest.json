@@ -1,70 +1,70 @@
 {
   "status": "published",
-  "version": "2026-12-05",
-  "effectiveAt": "2026-12-06T00:00:00+01:00",
+  "version": "2026-09-08",
+  "effectiveAt": "2026-09-09T00:00:00+02:00",
   "documents": [
     {
       "kind": "legal-notice",
       "locale": "fr-BE",
       "market": "BE",
-      "file": "2026-12-05/legal-notice.fr-BE.md",
-      "sha256": "13a028fe71abe47f5c861c3e250a8b35baabc2a5537ccc29296860df7a9383e9"
+      "file": "2026-09-08/legal-notice.fr-BE.md",
+      "sha256": "80b301bd37ab874f4b90e036441e3e3890f0a1e0dbb6b438e97badd46fa08ff7"
     },
     {
       "kind": "privacy",
       "locale": "fr-BE",
       "market": "BE",
-      "file": "2026-12-05/privacy.fr-BE.md",
-      "sha256": "cc0b3b8e923b137301743ef2cec4c8cd4dfac4642ff7604f0434e4c35ab182fc"
+      "file": "2026-09-08/privacy.fr-BE.md",
+      "sha256": "aca58235a336a99dde27b2aae40a8375c05a92ae8bdd60577ec43ddebbc150c3"
     },
     {
       "kind": "terms",
       "locale": "fr-BE",
       "market": "BE",
-      "file": "2026-12-05/terms.fr-BE.md",
-      "sha256": "78f56d9c8632e2cc32e79684b37df51bd6f3c9efa4c0b3ac12b679de21532142"
+      "file": "2026-09-08/terms.fr-BE.md",
+      "sha256": "5a5fbab38fb22014a3d77deee4dd8b5125a1720dbb94b9da7b6bd9b135543f23"
     },
     {
       "kind": "legal-notice",
       "locale": "fr-CD",
       "market": "CD",
-      "file": "2026-12-05/legal-notice.fr-CD.md",
-      "sha256": "d00e2dd4672bffe2809f806d38a16e5d821d5465921ee7ed120cecb9b14be105"
+      "file": "2026-09-08/legal-notice.fr-CD.md",
+      "sha256": "486528e29a495a7c65907d45066fd385454c1ac6a6a40c653dff784f56d68941"
     },
     {
       "kind": "privacy",
       "locale": "fr-CD",
       "market": "CD",
-      "file": "2026-12-05/privacy.fr-CD.md",
-      "sha256": "42979686d65ffd236da7f7b4d109702c25ccec590433953d2d59ebc6b3d66452"
+      "file": "2026-09-08/privacy.fr-CD.md",
+      "sha256": "72b4ef7f26d6b8f664b5a7905686e121c3519ebb5dcf06dbf8914285909daf48"
     },
     {
       "kind": "terms",
       "locale": "fr-CD",
       "market": "CD",
-      "file": "2026-12-05/terms.fr-CD.md",
-      "sha256": "7db4ff8083ae22ca5b9d7e358bb99b4ae5f8bd49f2c1443eeb6ad746ed8ca215"
+      "file": "2026-09-08/terms.fr-CD.md",
+      "sha256": "e3c72aae5bdc709a4b889fdb796cae754746847d728e9b1d2033da4ee676d4f7"
     },
     {
       "kind": "legal-notice",
       "locale": "nl-BE",
       "market": "BE",
-      "file": "2026-12-05/legal-notice.nl-BE.md",
-      "sha256": "ba16c26f458c229a0c9d38c35f66eb41c6fc30b538df7ca9635980bd4b70abb0"
+      "file": "2026-09-08/legal-notice.nl-BE.md",
+      "sha256": "d5bacd5039fde7beb3c4abd44848cd410d61bdbcb3717647433d0d1366c4b5d8"
     },
     {
       "kind": "privacy",
       "locale": "nl-BE",
       "market": "BE",
-      "file": "2026-12-05/privacy.nl-BE.md",
-      "sha256": "e374a6490e946fd74f29374ef0a9dbf303f106d9bfca41652b6cb8b00c81ec94"
+      "file": "2026-09-08/privacy.nl-BE.md",
+      "sha256": "d88d36e0c2df6c9adfa47183a71011481431b4eb178577a7a32fe2723889675f"
     },
     {
       "kind": "terms",
       "locale": "nl-BE",
       "market": "BE",
-      "file": "2026-12-05/terms.nl-BE.md",
-      "sha256": "25df9863a681f6f54db166e5cb992cc316050c7be510b4110aa456472604d405"
+      "file": "2026-09-08/terms.nl-BE.md",
+      "sha256": "f3039b8beb0dbd71c2c626dae822a5d13a21f50751effc68037c9f808f409f86"
     }
   ]
 }
