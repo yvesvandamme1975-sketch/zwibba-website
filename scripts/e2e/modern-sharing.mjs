@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { chromium, webkit } from 'playwright';
 
 const baseUrl = process.env.ZWIBBA_E2E_BASE_URL || 'http://127.0.0.1:4328';
@@ -71,24 +70,8 @@ for (const [engineName, engine] of [['Chromium', chromium], ['WebKit', webkit]])
       await page.getByRole('button', { name: 'Fermer', exact: true }).click();
 
       assert.equal(storyRequests, 0, 'browsing and link sharing must not generate a story');
-      const beforeStory = await page.evaluate(() => window.shareCalls.length);
-      await page.getByRole('button', { name: 'Story Instagram', exact: true }).click();
-      await page.getByRole('button', { name: 'Instagram ou autre application…', exact: true }).waitFor();
-      assert.equal(await page.evaluate(() => window.shareCalls.length), beforeStory);
-      assert.equal(storyRequests, 1, 'story is requested only after the story entry is opened');
-      await page.evaluate(() => { window.shareOutcome = 'success'; });
-      await page.getByRole('button', { name: 'Instagram ou autre application…', exact: true }).click();
-      await page.waitForFunction(() => document.querySelector('[role="dialog"]')?.innerText.includes('Demande transmise'));
-      calls = await page.evaluate(() => window.shareCalls.map(c => ({ active: c.active, url: c.url, files: c.files?.map(f => ({ size: f.size, type: f.type })) })));
-      assert.equal(calls.at(-1).active, true);
-      assert.equal(calls.at(-1).url, undefined);
-      assert.equal(calls.at(-1).files[0].type, 'image/png');
-      assert.ok(calls.at(-1).files[0].size > 0);
-      await page.keyboard.press('Escape');
-      assert.equal(await dialog.count(), 0);
-      assert.equal(await page.locator('[inert]').count(), 0);
-      assert.equal(await page.getByRole('button', { name: 'Story Instagram', exact: true }).evaluate(el => document.activeElement === el), true);
-
+      // Instagram entries were removed on 2026-12-05: no story button, no Instagram option.
+      assert.equal(await page.getByRole('button', { name: 'Story Instagram', exact: true }).count(), 0);
       await page.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: undefined }));
       await share.click();
       await dialog.waitFor();
@@ -102,27 +85,11 @@ for (const [engineName, engine] of [['Chromium', chromium], ['WebKit', webkit]])
       await page.keyboard.press('Tab');
       assert.equal(await page.evaluate(() => Boolean(document.activeElement.closest('[role="dialog"]'))), true);
       await page.keyboard.press('Escape');
-      // No file-sharing support: save the generated story and import it manually.
-      failStory = true;
-      await page.getByRole('button', { name: 'Story Instagram', exact: true }).click();
-      await page.getByRole('button', { name: 'Réessayer de préparer l’image', exact: true }).waitFor();
-      assert.equal(await page.getByRole('button', { name: 'Enregistrer l’image', exact: true }).count(), 0);
-      failStory = false;
-      await page.getByRole('button', { name: 'Réessayer de préparer l’image', exact: true }).click();
-      await page.getByRole('button', { name: 'Enregistrer l’image', exact: true }).waitFor();
-      assert.equal(await page.getByRole('button', { name: 'Instagram ou autre application…', exact: true }).count(), 0);
-      assert.match(await dialog.innerText(), /Créer une story/);
-      assert.match(await dialog.innerText(), /autocollant Lien/);
-      const downloadPromise = page.waitForEvent('download');
-      await page.getByRole('button', { name: 'Enregistrer l’image', exact: true }).click();
-      const download = await downloadPromise;
-      assert.equal(download.suggestedFilename(), 'zwibba-story.png');
-      const bytes = await readFile(await download.path());
-      assert.equal(bytes.subarray(1,4).toString(), 'PNG');
-      await page.getByRole('button', { name: 'Copier le lien', exact: true }).click();
-      assert.equal(await manual.inputValue(), `${new URL(baseUrl).origin}/annonce/velo-test/`);
+      await share.click();
+      await dialog.waitFor();
+      assert.doesNotMatch(await dialog.innerText(), /Instagram/);
       await page.keyboard.press('Escape');
-      assert.equal(storyRequests, 3, 'one initial story, one failed explicit open and one explicit retry');
+      assert.equal(storyRequests, 0, 'no story is generated from the listing any more');
       withoutPhoto = true;
       await page.reload();
       await share.waitFor();
@@ -132,11 +99,11 @@ for (const [engineName, engine] of [['Chromium', chromium], ['WebKit', webkit]])
       await dialog.waitFor();
       assert.equal(await dialog.getByRole('button', { name: 'Copier le lien', exact: true }).isVisible(), true);
       assert.equal(await page.getByRole('button', { name: 'Story Instagram', exact: true }).count(), 0);
-      assert.equal(storyRequests, 3, 'no story request from the photo-less listing');
+      assert.equal(storyRequests, 0, 'no story request from the photo-less listing');
       await page.keyboard.press('Escape');
       assert.deepEqual(errors, []);
       await page.close();
-      console.log(`PASS ${engineName} ${width}px: one-click native link, no intermediate menu, cancel/focus, error/copy, story file, unsupported fallback, no-photo story hidden, keyboard (OS boundary simulated)`);
+      console.log(`PASS ${engineName} ${width}px: one-click native link, no intermediate menu, cancel/focus, error/copy, no Instagram entry, unsupported fallback, keyboard (OS boundary simulated)`);
     }
   } finally { await browser.close(); }
 }

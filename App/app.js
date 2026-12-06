@@ -3042,7 +3042,7 @@ if (appRoot) {
     const shareActions = {
       'share-native-link': 'native-link', 'share-native-image': 'native-image',
       'share-whatsapp-chat': 'whatsapp', 'share-facebook': 'facebook',
-      'share-instagram': 'instagram', 'share-tiktok': 'tiktok',
+      'share-tiktok': 'tiktok',
       'copy-listing-link': 'copy-link', 'copy-share-caption': 'copy-caption',
       'download-story-image': 'download-image',
     };
