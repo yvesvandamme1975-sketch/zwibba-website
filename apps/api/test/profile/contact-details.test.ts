@@ -4,18 +4,26 @@ import test from 'node:test';
 
 import { createLegalPolicy } from '../../assets/legal/catalog.mjs';
 import { missingContactFields, validateContactDetails } from '../../src/common/contact-details';
-import { planConsentChanges, resolveConsentState } from '../../src/profile/contact-consent';
+import { planConsentChanges, privacyDocumentFor, resolveConsentState } from '../../src/profile/contact-consent';
 
-function policyFixture(now = new Date('2026-12-06')) {
+function policyFixture(now = new Date('2026-12-06'), version = '2026-12-05') {
   const documents: Record<string, string> = {};
   const entries = [];
   for (const locale of ['fr-BE', 'nl-BE', 'fr-CD']) for (const kind of ['terms', 'privacy', 'legal-notice']) {
-    const file = `2026-12-05/${kind}.${locale}.md`;
+    const file = `${version}/${kind}.${locale}.md`;
     documents[file] = `# Document de test ${locale} ${kind}`;
     entries.push({ kind, locale, market: locale.slice(-2), file, sha256: createHash('sha256').update(documents[file]).digest('hex') });
   }
-  return createLegalPolicy({ manifest: { status: 'published', version: '2026-12-05', effectiveAt: '2026-12-05', documents: entries }, documents, now });
+  return createLegalPolicy({ manifest: { status: 'published', version, effectiveAt: version, documents: entries }, documents, now });
 }
+
+test('a notice published before the consent purposes were described cannot carry a consent', () => {
+  const older = policyFixture(new Date('2026-12-06'), '2026-09-08');
+  const privacy = older.documents.find(doc => doc.kind === 'privacy' && doc.locale === 'fr-CD')!;
+  assert.equal(privacyDocumentFor(older, 'CD'), null);
+  assert.throws(() => planConsentChanges({ current: resolveConsentState([]), input: { marketing: true, documentVersion: privacy.version, documentHash: privacy.hash }, market: 'CD', policy: older }), /pour le moment/);
+  assert.ok(privacyDocumentFor(policyFixture(new Date('2027-02-01'), '2027-01-15'), 'CD'), 'a later version enables consent');
+});
 
 function fieldErrors(run: () => unknown) {
   try { run(); } catch (error: any) { return error.getResponse().fieldErrors ?? { _: error.getResponse().message }; }

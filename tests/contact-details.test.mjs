@@ -60,7 +60,9 @@ test('consent boxes are separate, unticked by default and reflect the saved choi
 });
 
 test('without a published notice no new consent can be ticked, but a granted one stays withdrawable', () => {
-  assert.doesNotMatch(renderContactDetailsForm({ profile: baseProfile({ consentDocument: null }) }), /checkbox/);
+  const withoutNotice = renderContactDetailsForm({ profile: baseProfile({ consentDocument: null }) });
+  assert.doesNotMatch(withoutNotice, /checkbox|partenaires|offres/);
+  assert.match(withoutNotice, /gérer votre compte et à vous contacter au sujet du service/);
   const html = renderContactDetailsForm({ profile: baseProfile({ consentDocument: null, consents: { marketing: { granted: true }, partnerSharing: { granted: false } } }) });
   assert.match(html, /name="consentMarketing" value="true" checked \/>/);
   assert.match(html, /name="consentPartnerSharing" value="true" disabled/);

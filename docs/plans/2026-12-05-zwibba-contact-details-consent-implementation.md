@@ -34,7 +34,9 @@
 3. Run `npm test` and `npm run build`; expect `# fail 0`. Drive the flow in a browser against a mocked API at 320 and 390 px for both markets.
 4. `git commit -m "feat: contact details form with per-market fields and optional consents"`
 
-## Task 4 — Legal catalog version
+## Task 4 — Legal catalog version (deferred by the owner on 2026-12-06)
+
+The catalog commit was reverted before merge: the notices await legal review. Until a catalog version of at least `CONSENT_MIN_POLICY_VERSION` is published, the API offers no consent document, refuses grants and the app shows no consent box. Contact details are collected with a short information line in the form. The steps below remain the work to do at that release.
 
 **Files:** create `apps/api/assets/legal/2026-12-05/*.md`; modify `apps/api/assets/legal/manifest.json`, `tests/legal-pages.test.mjs`.
 

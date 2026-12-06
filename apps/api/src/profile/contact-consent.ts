@@ -7,6 +7,11 @@ import type { MarketCountryCode } from '../auth/phone-country';
 // withdrawable. The exact wording shown is fixed here and stored with each
 // decision so the evidence does not depend on the client.
 
+// First legal catalog version whose privacy notice describes both purposes.
+// Until a version at least this recent is published, no consent can be given
+// and the app shows no consent box: an older notice does not cover them.
+export const CONSENT_MIN_POLICY_VERSION = '2026-12-05';
+
 export const CONSENT_PURPOSES = ['marketing', 'partner_sharing'] as const;
 export type ConsentPurpose = (typeof CONSENT_PURPOSES)[number];
 
@@ -51,7 +56,7 @@ export function privacyDocumentFor(
   market: MarketCountryCode,
   locale?: string,
 ): LegalDocument | null {
-  if (!policy.active) return null;
+  if (!policy.active || policy.version < CONSENT_MIN_POLICY_VERSION) return null;
   const wanted = locale ?? (market === 'BE' ? 'fr-BE' : 'fr-CD');
   return policy.documents.find(
     (doc) => doc.kind === 'privacy' && doc.market === market && doc.locale === wanted,

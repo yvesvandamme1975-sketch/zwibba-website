@@ -87,6 +87,9 @@ export function renderContactDetailsForm({
         ${fields
           .map((field) => renderField(field, String((values ?? saved)[field.name] ?? ''), fieldErrors[field.name] || ''))
           .join('')}
+        <p class="app-legal__hint app-contact__notice">
+          Ces coordonnées servent à gérer votre compte et à vous contacter au sujet du service. Elles restent privées. Vous pouvez les corriger ici à tout moment et exercer vos droits à hello@aivesconsulting.com.
+        </p>
         ${renderConsents(profile, consentValues)}
         ${
           message
