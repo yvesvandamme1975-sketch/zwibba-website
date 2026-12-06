@@ -196,3 +196,6 @@ Legacy docs in `/Users/pc/lubu-classifieds` are reference-only unless copied or 
 
 - [Site/app feedback design](2026-11-01-zwibba-site-app-feedback-design.md)
 - [Site/app feedback implementation](2026-11-01-zwibba-site-app-feedback-implementation.md)
+
+- [Contact details and consent design](2026-12-05-zwibba-contact-details-consent-design.md)
+- [Contact details and consent implementation](2026-12-05-zwibba-contact-details-consent-implementation.md)

@@ -3,6 +3,7 @@ import { escapeAttribute, escapeHtml, formatListingPrice } from '../../utils/ren
 import { sanitizeListingImageUrl } from '../../utils/image-fallbacks.mjs';
 import { normalizeLocationValueForMatch } from '../../utils/location-search.mjs';
 import { sellerMonogram } from '../../utils/seller-monogram.mjs';
+import { renderContactDetailsForm } from './contact-details-form.mjs';
 
 function buildCounts(listings) {
   return {
@@ -298,6 +299,7 @@ export function renderProfileScreen({
   identityError = '',
   identityMessage = '',
   identitySaveBusy = false,
+  contactForm = null,
   profileMissingCityLabel = '',
   profileMessage = '',
   profileState = 'idle',
@@ -428,6 +430,19 @@ export function renderProfileScreen({
           </div>
         </form>
       </section>
+
+      ${
+        profile && contactForm
+          ? `<section class="app-home__section app-profile__contact-card">
+        <div class="app-home__section-head">
+          <h3>Mes coordonnées</h3>
+          <span>Privé</span>
+        </div>
+        <p class="app-legal__hint">Jamais affichées sur vos annonces ni sur votre profil public.</p>
+        ${renderContactDetailsForm({ ...contactForm, profile })}
+      </section>`
+          : ''
+      }
 
       <section class="app-home__section app-profile__zone-card">
         <div class="app-home__section-head">

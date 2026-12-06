@@ -11,7 +11,13 @@ async function parseError(response, fallbackMessage) {
     const message = json?.message;
 
     if (typeof message === 'string' && message.trim()) {
-      return createHttpError(message, response.status);
+      const error = createHttpError(message, response.status);
+
+      if (json.fieldErrors && typeof json.fieldErrors === 'object') {
+        error.fieldErrors = json.fieldErrors;
+      }
+
+      return error;
     }
   } catch {}
 
@@ -69,6 +75,30 @@ export function createProfileService({
 
       if (!response.ok) {
         throw await parseError(response, 'Impossible de sauvegarder votre zone.');
+      }
+
+      return response.json();
+    },
+
+    async saveContact({
+      consents,
+      contact,
+      session,
+    }) {
+      const response = await fetchFn(`${apiBaseUrl}/profile/contact`, {
+        method: 'POST',
+        headers: {
+          ...sessionHeaders(session),
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          contact,
+          ...(consents ? { consents } : {}),
+        }),
+      });
+
+      if (!response.ok) {
+        throw await parseError(response, 'Impossible de sauvegarder vos coordonnées.');
       }
 
       return response.json();
