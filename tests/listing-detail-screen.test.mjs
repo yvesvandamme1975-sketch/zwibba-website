@@ -598,19 +598,19 @@ test('listing detail screen keeps the shared toolbar for the owner when editDraf
   assert.match(html, /data-share-slug="radio-vintage-kinshasa"/);
 });
 
- test('listing offers on-demand story sharing with a photo even without a stored story', () => {
+ test('listing offers a single share entry and no Instagram story button', () => {
   const html = renderListingDetailScreen({ state: 'ready', contactBusy: true, contactError: '<échec>', detail: {
     id: 'fixture', slug: 'fixture', title: 'Fixture', contactActions: ['message'], safetyTips: [],
     seller: { name: 'Vendeur' }, primaryImageUrl: 'https://example.com/photo.jpg', storyImageUrl: null,
   }});
-  assert.match(html, /data-share-mode="story"[^>]*data-share-context="story"/);
-  assert.match(html, /Story Instagram/);
+  assert.doesNotMatch(html, /data-share-mode="story"|data-share-context="story"/);
+  assert.doesNotMatch(html, /Instagram/);
   assert.doesNotMatch(html, /data-share-context="success"/);
-  assert.equal(html.match(/data-action="open-share-menu"/g).length, 2);
+  assert.equal(html.match(/data-action="open-share-menu"/g).length, 1);
   const withoutStory = renderListingDetailScreen({ state: 'ready', detail: {
     id: 'fixture', slug: 'fixture', title: 'Fixture', contactActions: [], safetyTips: [], seller: { name: 'Vendeur' },
   }});
-  assert.doesNotMatch(withoutStory, /Story Instagram/);
+  assert.doesNotMatch(withoutStory, /Instagram/);
   assert.equal(withoutStory.match(/data-action="open-share-menu"/g).length, 1);
   assert.doesNotMatch(html, /data-story-image-url/);
   assert.match(html, /role="alert"[^>]*>&lt;échec&gt;/);
@@ -655,8 +655,7 @@ test('buyer detail prioritises photos, price and compact seller before full deta
  const ordered = ['app-detail__gallery', 'app-detail__overview', 'app-detail__summary', 'app-detail__seller', 'data-contact-actions', 'app-detail__information', 'app-detail__safety-card'];
  for (let i = 1; i < ordered.length; i++) assert.ok(html.indexOf(ordered[i-1]) < html.indexOf(ordered[i]), ordered.join(' → '));
  assert.ok(html.indexOf('data-action="start-thread"') < html.indexOf('href="https://wa.me/'));
- assert.match(html, /Story Instagram/);
- assert.ok(html.indexOf('Story Instagram') < html.indexOf('app-detail__gallery'));
+ assert.doesNotMatch(html, /Instagram/);
  assert.match(html, /aria-label="Partager cette annonce"/);
 });
 

@@ -13,7 +13,7 @@ test('share menu offers media destinations and keeps native link and copy fallba
   assert.doesNotMatch(html, /Partager avec une application/);
   assert.match(html, /data-action="copy-listing-link"/);
   assert.match(html, /data-action="close-share-menu"/);
-  assert.match(html, /data-action="share-instagram"/);
+  assert.doesNotMatch(html, /Instagram|data-action="share-instagram"/);
   assert.match(html, /data-action="share-tiktok"/);
 });
 
@@ -27,18 +27,6 @@ test('listing share sheet is link-only: no story mode even when a story mode is 
     assert.match(html, /data-action="copy-listing-link"/);
     assert.match(html, /Partagez le lien de cette annonce/);
   }
-});
-
-test('share menu offers Story Instagram alongside existing post destinations', () => {
-  const post = renderShareMenu({ url: '/annonce/x/', mode: 'post', storyEnabled: true });
-  assert.match(post, /data-action="share-instagram"/);
-  assert.match(post, /data-action="share-tiktok"/);
-  assert.match(post, /data-action="share-mode-story"/);
-  assert.match(post, /Story Instagram/);
-
-  const story = renderShareMenu({ url: '/annonce/x/', mode: 'story', storyEnabled: true });
-  assert.match(story, /share-mode-story"[^>]*aria-pressed="true"/);
-  assert.match(story, /story|statut/i);
 });
 
 test('share menu exposes native link independently of file support and honest status', () => {
@@ -58,18 +46,6 @@ test('image preparation state never leaks into the link-only sheet', () => {
   }
 });
 
-test('success-context story menu distinguishes preparation, unavailable, download and native file handoff (non-regression)', () => {
-  const preparing = renderShareMenu({ storyEnabled: true, mode: 'story', imageStatus: 'preparing' });
-  assert.match(preparing, /Préparation de l.image/);
-  assert.doesNotMatch(preparing, /data-action="download-story-image"/);
-  const unavailable = renderShareMenu({ storyEnabled: true, mode: 'story', imageStatus: 'unavailable', storyImageUrl: 'https://cdn/image.png' });
-  assert.match(unavailable, /data-action="retry-share-image"/);
-  const ready = renderShareMenu({ storyEnabled: true, mode: 'story', imageStatus: 'ready', canShareImage: true });
-  assert.match(ready, /data-action="download-story-image"/);
-  assert.match(ready, /data-action="share-native-image"/);
-  assert.match(ready, /Copier la légende/);
-});
-
 test('manual clipboard fallback is selectable and escaped, busy actions disabled', () => {
   const html = renderShareMenu({ busy: true, manualText: '</textarea><script>bad</script>' });
   assert.match(html, /readonly/);
@@ -78,11 +54,13 @@ test('manual clipboard fallback is selectable and escaped, busy actions disabled
   assert.match(html, /data-action="copy-listing-link"[^>]*disabled/);
 });
 
-test('listing menu exposes Instagram and TikTok without a story mode toggle', () => {
-  const html=renderShareMenu({canShareLink:true});
-  assert.match(html,/data-action="share-instagram"/);
-  assert.match(html,/data-action="share-tiktok"/);
-  assert.doesNotMatch(html,/share-mode-story|En story/);
+test('no context exposes an Instagram entry or a story mode, even when story is requested', () => {
+  for (const menu of [{canShareLink:true},{canShareLink:true,storyEnabled:true},{storyEnabled:true,mode:'story',imageStatus:'ready',canShareImage:true}]) {
+    const html=renderShareMenu(menu);
+    assert.doesNotMatch(html,/Instagram|share-instagram|share-mode-story|En story/);
+    assert.match(html,/data-action="share-tiktok"/);
+    assert.match(html,/data-action="copy-listing-link"/);
+  }
 });
 
 test('selected social destination exposes branded preview, files and caption with an honest fallback', () => {
@@ -94,17 +72,4 @@ test('selected social destination exposes branded preview, files and caption wit
   assert.match(html,/data-action="copy-share-caption"/);
   assert.match(html,/TikTok/);
   assert.doesNotMatch(html,/share-mode-story|En story/);
-});
-
-test('story mode exposes an explicit Instagram action and an import fallback', () => {
-  for (const canShareImage of [true, false]) {
-    const html = renderShareMenu({ storyEnabled: true, mode: 'story', imageStatus: 'ready', canShareImage });
-    assert.match(html, /Instagram/);
-    assert.match(html, /Créer une story/);
-    assert.match(html, /autocollant Lien/);
-    assert.match(html, /Fichiers/);
-    assert.match(html, /data-action="download-story-image"/);
-    assert.match(html, /data-action="copy-listing-link"/);
-    assert.doesNotMatch(html, /data-action="share-instagram"/);
-  }
 });
